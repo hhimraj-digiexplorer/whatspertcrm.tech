@@ -321,3 +321,28 @@ describe("validateTriggerForActivation", () => {
     expect(validateTriggerForActivation("some_future_trigger", {})).toEqual([]);
   });
 });
+
+describe("validateStepsForActivation — send_media", () => {
+  it("accepts a document with a public https link", () => {
+    expect(
+      validateStepsForActivation([
+        { step_type: "send_media", step_config: { media_type: "document", media_url: "https://cdn.example.com/p.pdf" } },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("needs a file, a known type and an https link", () => {
+    const [missing] = validateStepsForActivation([
+      { step_type: "send_media", step_config: { media_type: "document", media_url: "" } },
+    ]);
+    expect(missing).toEqual({ path: "steps[0].media_url", message: "a file is required" });
+    const [badType] = validateStepsForActivation([
+      { step_type: "send_media", step_config: { media_type: "sticker", media_url: "https://x.test/a" } },
+    ]);
+    expect(badType.message).toMatch(/media type/);
+    const [http] = validateStepsForActivation([
+      { step_type: "send_media", step_config: { media_type: "image", media_url: "http://x.test/a.png" } },
+    ]);
+    expect(http.message).toMatch(/https/);
+  });
+});

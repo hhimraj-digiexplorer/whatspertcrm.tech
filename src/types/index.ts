@@ -495,6 +495,7 @@ export type AutomationStepType =
   | 'send_buttons'
   | 'send_list'
   | 'send_template'
+  | 'send_media'
   | 'add_tag'
   | 'remove_tag'
   | 'assign_conversation'
@@ -563,6 +564,15 @@ export type AutomationTriggerConfig =
 
 export interface SendMessageStepConfig {
   text: string;
+}
+
+/** Send an image, video or document (e.g. a price-list PDF) by public URL. */
+export interface SendMediaStepConfig {
+  media_type: 'image' | 'video' | 'document';
+  media_url: string;
+  caption?: string;
+  /** Document only: the file name the customer sees. */
+  filename?: string;
 }
 
 /**
@@ -648,6 +658,7 @@ export type AutomationStepConfig =
   | SendButtonsStepConfig
   | SendListStepConfig
   | SendTemplateStepConfig
+  | SendMediaStepConfig
   | TagStepConfig
   | AssignConversationStepConfig
   | UpdateContactFieldStepConfig

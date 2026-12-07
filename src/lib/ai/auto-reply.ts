@@ -42,7 +42,7 @@ interface DispatchArgs {
   firstInbound?: boolean
 }
 
-const SEND_STEPS = new Set(['send_message', 'send_template', 'send_buttons', 'send_list'])
+const SEND_STEPS = new Set(['send_message', 'send_template', 'send_media', 'send_buttons', 'send_list'])
 
 /**
  * True when an active New Message / Keyword automation matches this

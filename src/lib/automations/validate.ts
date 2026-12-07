@@ -69,6 +69,11 @@ function validateOne(step: StepLike, path: string, issues: ValidationIssue[]): v
       }
       break
     }
+    case 'send_media': {
+      const problem = mediaProblem(c)
+      if (problem) issues.push({ path: `${path}.media_url`, message: problem })
+      break
+    }
     case 'send_template':
       if (!nonEmpty(c.template_name)) {
         issues.push({ path: `${path}.template_name`, message: 'template name is required' })
@@ -231,4 +236,14 @@ export function validateTriggerForActivation(
 
 function nonEmpty(v: unknown): boolean {
   return typeof v === 'string' && v.trim().length > 0
+}
+
+function mediaProblem(c: Record<string, unknown>): string | null {
+  if (!['image', 'video', 'document'].includes(String(c.media_type))) {
+    return 'media type must be image, video or document'
+  }
+  const url = typeof c.media_url === 'string' ? c.media_url.trim() : ''
+  if (!url) return 'a file is required'
+  if (!/^https:\/\/\S+$/i.test(url)) return 'the file must be a public https:// link'
+  return null
 }

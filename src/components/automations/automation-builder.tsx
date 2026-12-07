@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -34,6 +35,9 @@ import {
   ArrowUp,
   MousePointerClick,
   List,
+  Paperclip,
+  Upload,
+  X,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -73,6 +77,7 @@ import {
   type StepPath,
 } from "@/lib/automations/builder-tree"
 import { cn } from "@/lib/utils"
+import { uploadAccountMedia, MEDIA_MAX_BYTES } from "@/lib/storage/upload-media"
 
 // ------------------------------------------------------------
 // Types (builder-local — mirror the flattened rows we POST)
@@ -112,6 +117,7 @@ const STEP_META: Record<AutomationStepType, StepMeta> = {
   send_buttons: { label: "send_buttons", icon: MousePointerClick, border: "border-l-primary" },
   send_list: { label: "send_list", icon: List, border: "border-l-primary" },
   send_template: { label: "send_template", icon: FileText, border: "border-l-primary" },
+  send_media: { label: "send_media", icon: Paperclip, border: "border-l-primary" },
   add_tag: { label: "add_tag", icon: Tag, border: "border-l-primary" },
   remove_tag: { label: "remove_tag", icon: TagIcon, border: "border-l-primary" },
   assign_conversation: { label: "assign_conversation", icon: UserCheck, border: "border-l-primary" },
@@ -129,6 +135,7 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "send_buttons",
   "send_list",
   "send_template",
+  "send_media",
   "add_tag",
   "remove_tag",
   "assign_conversation",
@@ -183,6 +190,8 @@ function blankConfig(type: AutomationStepType): Record<string, unknown> {
       return toStepConfig(blankListPayload())
     case "send_template":
       return { template_name: "", language: "en_US" }
+    case "send_media":
+      return { media_type: "document", media_url: "", caption: "", filename: "" }
     case "add_tag":
     case "remove_tag":
       return { tag_id: "" }
@@ -1477,6 +1486,8 @@ function StepEditor({
           }
         />
       )
+    case "send_media":
+      return <SendMediaFields cfg={cfg} set={set} t={t} />
     case "send_template":
       return (
         <SendTemplateFields
@@ -1774,6 +1785,129 @@ function WebhookHeadersEditor({
   )
 }
 
+// Same MIME sets as the flow-media bucket (see the Flows send_media form).
+const MEDIA_ACCEPT: Record<"image" | "video" | "document", string> = {
+  image: "image/png,image/jpeg,image/webp",
+  video: "video/mp4,video/3gpp",
+  document:
+    "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain",
+}
+
+/** Send File step: upload (or paste a public link to) a PDF, image or video. */
+function SendMediaFields({
+  cfg,
+  set,
+  t,
+}: {
+  cfg: Record<string, unknown>
+  set: (patch: Record<string, unknown>) => void
+  t: ReturnType<typeof useTranslations>
+}) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  const mediaType = (["image", "video", "document"].includes(String(cfg.media_type))
+    ? cfg.media_type
+    : "document") as "image" | "video" | "document"
+  const url = (cfg.media_url as string) ?? ""
+
+  const handleFile = async (file: File) => {
+    if (file.size > MEDIA_MAX_BYTES) {
+      toast.error(t("config.fileTooLarge", { size: (file.size / 1024 / 1024).toFixed(1) }))
+      return
+    }
+    setUploading(true)
+    try {
+      const { publicUrl } = await uploadAccountMedia("flow-media", file)
+      set({ media_url: publicUrl, filename: mediaType === "document" ? file.name : "" })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("config.uploadFailed"))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return (
+    <>
+      <FieldBlock label={t("config.mediaTypeLabel")}>
+        <select
+          value={mediaType}
+          onChange={(e) => set({ media_type: e.target.value, media_url: "", filename: "" })}
+          className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground"
+        >
+          <option value="document">{t("config.mediaTypes.document")}</option>
+          <option value="image">{t("config.mediaTypes.image")}</option>
+          <option value="video">{t("config.mediaTypes.video")}</option>
+        </select>
+      </FieldBlock>
+      <FieldBlock label={t("config.fileLabel")}>
+        {url ? (
+          <div className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs">
+            <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-foreground">
+              {(cfg.filename as string) || url.split("/").pop() || url}
+            </a>
+            <button
+              type="button"
+              onClick={() => set({ media_url: "", filename: "" })}
+              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label={t("config.removeFile")}
+              disabled={uploading}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              disabled={uploading}
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border bg-card px-3 py-3 text-xs text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
+            >
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+              {uploading ? t("config.uploading") : t("config.uploadFile")}
+            </button>
+            <Input
+              value=""
+              onChange={(e) => set({ media_url: e.target.value.trim() })}
+              placeholder={t("config.pasteFileUrl")}
+              className="mt-2 bg-muted text-xs"
+            />
+          </>
+        )}
+        <input
+          ref={inputRef}
+          type="file"
+          accept={MEDIA_ACCEPT[mediaType]}
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) void handleFile(f)
+            e.target.value = ""
+          }}
+        />
+      </FieldBlock>
+      <FieldBlock label={t("config.captionLabel")}>
+        <Textarea
+          value={(cfg.caption as string) ?? ""}
+          onChange={(e) => set({ caption: e.target.value })}
+          className="min-h-16 bg-muted text-foreground"
+        />
+      </FieldBlock>
+      {mediaType === "document" && (
+        <FieldBlock label={t("config.filenameLabel")}>
+          <Input
+            value={(cfg.filename as string) ?? ""}
+            onChange={(e) => set({ filename: e.target.value })}
+            placeholder="Price List.pdf"
+            className="bg-muted text-xs"
+          />
+        </FieldBlock>
+      )}
+    </>
+  )
+}
+
 function FieldBlock({
   label,
   children,
@@ -1798,6 +1932,12 @@ function previewFor(step: BuilderStep): string {
       return interactivePayloadPreviewText(asInteractive(step.step_config)) || "no body yet"
     case "send_template":
       return (step.step_config.template_name as string) || "pick a template"
+    case "send_media":
+      return (
+        (step.step_config.filename as string) ||
+        ((step.step_config.media_url as string) ?? "").split("/").pop() ||
+        "no file yet"
+      )
     case "wait":
       return `${step.step_config.amount ?? "?"} ${step.step_config.unit ?? ""}`
     case "condition":

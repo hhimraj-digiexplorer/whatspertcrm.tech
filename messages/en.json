@@ -969,7 +969,8 @@
         "condition": "Condition (If/Else)",
         "send_webhook": "Send Webhook",
         "close_conversation": "Close Conversation",
-        "update_deal_stage": "Update Deal Stage"
+        "update_deal_stage": "Update Deal Stage",
+        "send_media": "Send File"
       },
       "triggers": {
         "new_message_received": {
@@ -1135,7 +1136,22 @@
           "none": "No tag in the group",
           "one": "Exactly one tag in the group",
           "more_than_one": "More than one tag in the group"
-        }
+        },
+        "mediaTypeLabel": "File type",
+        "mediaTypes": {
+          "document": "Document (PDF)",
+          "image": "Image",
+          "video": "Video"
+        },
+        "fileLabel": "File",
+        "uploadFile": "Upload a file",
+        "uploading": "Uploading…",
+        "pasteFileUrl": "…or paste a public https:// link",
+        "removeFile": "Remove file",
+        "captionLabel": "Caption (optional)",
+        "filenameLabel": "File name the customer sees",
+        "fileTooLarge": "That file is too large ({size} MB).",
+        "uploadFailed": "Upload failed"
       },
       "entry": {
         "label": "Only for contacts who…",

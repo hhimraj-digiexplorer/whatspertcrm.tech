@@ -969,7 +969,8 @@
         "condition": "Condição (Se/Senão)",
         "send_webhook": "Enviar webhook",
         "close_conversation": "Fechar conversa",
-        "update_deal_stage": "Atualizar etapa do negócio"
+        "update_deal_stage": "Atualizar etapa do negócio",
+        "send_media": "Enviar arquivo"
       },
       "triggers": {
         "new_message_received": {
@@ -1135,7 +1136,22 @@
           "none": "Nenhuma tag do grupo",
           "one": "Exatamente uma tag do grupo",
           "more_than_one": "Mais de uma tag do grupo"
-        }
+        },
+        "mediaTypeLabel": "Tipo de arquivo",
+        "mediaTypes": {
+          "document": "Documento (PDF)",
+          "image": "Imagem",
+          "video": "Vídeo"
+        },
+        "fileLabel": "Arquivo",
+        "uploadFile": "Enviar um arquivo",
+        "uploading": "Enviando…",
+        "pasteFileUrl": "…ou cole um link público https://",
+        "removeFile": "Remover arquivo",
+        "captionLabel": "Legenda (opcional)",
+        "filenameLabel": "Nome do arquivo que o cliente vê",
+        "fileTooLarge": "Esse arquivo é grande demais ({size} MB).",
+        "uploadFailed": "Falha no envio"
       },
       "entry": {
         "label": "Só para contatos que…",

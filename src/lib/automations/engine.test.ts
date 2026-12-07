@@ -104,12 +104,15 @@ vi.mock("./meta-send", () => ({
   engineSendInteractive: vi.fn(async () => ({ whatsapp_message_id: "m1" })),
 }));
 
+const media = vi.hoisted(() => ({ send: vi.fn(async () => ({ whatsapp_message_id: "media-1" })) }));
+vi.mock("@/lib/flows/meta-send", () => ({ engineSendMedia: media.send }));
+
 const conv = vi.hoisted(() => ({ create: vi.fn(async () => "conv-new") }));
 vi.mock("@/lib/whatsapp/resolve-conversation", () => ({
   findOrCreateConversationForContact: conv.create,
 }));
 
-import { runAutomationsForTrigger, triggerMatches } from "./engine";
+import { runAutomationsForTrigger, sendMediaConfigProblem, triggerMatches } from "./engine";
 import { engineSendTemplate } from "./meta-send";
 import type { Automation, KeywordMatchTriggerConfig } from "@/types";
 
@@ -625,5 +628,59 @@ describe("triggerMatches — keyword_match", () => {
   it("ignores empty keywords and empty messages in `word` mode", () => {
     expect(on(automation({ keywords: [""], match_type: "word" }), "anything")).toBe(false);
     expect(on(automation({ keywords: ["hi"], match_type: "word" }), "")).toBe(false);
+  });
+});
+
+describe("send_media — files from automations", () => {
+  it("sends a PDF as a document with its file name and caption", async () => {
+    media.send.mockClear();
+    h.state.owned = { id: "c1" };
+    h.state.automations = [{
+      id: "a1",
+      account_id: ACCOUNT,
+      user_id: "u1",
+      name: "price reply",
+      trigger_type: "tag_added",
+      trigger_config: { tag_id: "tag-a" },
+      is_active: true,
+    }];
+    h.state.steps = [{
+      id: "s1",
+      automation_id: "a1",
+      step_type: "send_media",
+      position: 0,
+      parent_step_id: null,
+      step_config: {
+        media_type: "document",
+        media_url: "https://cdn.example.com/price-list.pdf",
+        caption: "Price list",
+        filename: "Price List.pdf",
+      },
+    }];
+
+    await runAutomationsForTrigger({
+      accountId: ACCOUNT,
+      triggerType: "tag_added",
+      contactId: "c1",
+      context: { tag_id: "tag-a", conversation_id: "conv-1" },
+    });
+
+    expect(media.send).toHaveBeenCalledWith(expect.objectContaining({
+      accountId: ACCOUNT,
+      contactId: "c1",
+      conversationId: "conv-1",
+      kind: "document",
+      link: "https://cdn.example.com/price-list.pdf",
+      caption: "Price list",
+      filename: "Price List.pdf",
+    }));
+  });
+
+  it("explains what is wrong with a send_media step", () => {
+    expect(sendMediaConfigProblem({ media_type: "document", media_url: "https://x.test/a.pdf" })).toBeNull();
+    expect(sendMediaConfigProblem({ media_type: "audio" as never, media_url: "https://x.test/a.mp3" })).toMatch(/media_type/);
+    expect(sendMediaConfigProblem({ media_type: "image", media_url: "" })).toMatch(/needs a file/);
+    expect(sendMediaConfigProblem({ media_type: "image", media_url: "http://x.test/a.png" })).toMatch(/https/);
+    expect(sendMediaConfigProblem(null)).toMatch(/media_type/);
   });
 });

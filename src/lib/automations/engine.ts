@@ -8,6 +8,7 @@ import type {
   InteractiveReplyTriggerConfig,
   TagTriggerConfig,
   SendMessageStepConfig,
+  SendMediaStepConfig,
   SendButtonsStepConfig,
   SendListStepConfig,
   SendTemplateStepConfig,
@@ -23,6 +24,7 @@ import { supabaseAdmin } from './admin-client'
 import { addContactTagIfAbsent } from '@/lib/contacts/tag-write'
 import { MAX_TAG_CHAIN_DEPTH, getTagChainDepth } from '@/lib/contacts/tag-chain'
 import { engineSendText, engineSendTemplate, engineSendInteractive } from './meta-send'
+import { engineSendMedia } from '@/lib/flows/meta-send'
 import { validateInteractivePayload } from '@/lib/whatsapp/interactive'
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { DEFAULT_CURRENCY } from '@/lib/currency'
@@ -436,6 +438,17 @@ async function executeStepsFrom(args: ExecuteArgs): Promise<void> {
   }
 }
 
+const MEDIA_TYPES = new Set(['image', 'video', 'document'])
+
+/** Why a send_media step can't be sent, or null when it can (pure). */
+export function sendMediaConfigProblem(cfg: Partial<SendMediaStepConfig> | null | undefined): string | null {
+  if (!cfg || !MEDIA_TYPES.has(String(cfg.media_type))) return 'send_media needs media_type image, video or document'
+  const url = typeof cfg.media_url === 'string' ? cfg.media_url.trim() : ''
+  if (!url) return 'send_media needs a file'
+  if (!/^https:\/\/\S+$/i.test(url)) return 'send_media file must be a public https:// link'
+  return null
+}
+
 async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string> {
   const db = supabaseAdmin()
 
@@ -454,6 +467,26 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
         text,
       })
       return `sent via Meta (${whatsapp_message_id})`
+    }
+
+    case 'send_media': {
+      const cfg = step.step_config as SendMediaStepConfig
+      if (!args.contactId) throw new Error('send_media needs a contact')
+      const problem = sendMediaConfigProblem(cfg)
+      if (problem) throw new Error(problem)
+      const conversationId = await resolveConversationId(args)
+      const caption = cfg.caption ? interpolate(cfg.caption, args) : ''
+      const { whatsapp_message_id } = await engineSendMedia({
+        accountId: args.automation.account_id,
+        userId: args.automation.user_id,
+        conversationId,
+        contactId: args.contactId,
+        kind: cfg.media_type,
+        link: cfg.media_url.trim(),
+        caption: caption.trim() ? caption : undefined,
+        filename: cfg.media_type === 'document' && cfg.filename?.trim() ? cfg.filename.trim() : undefined,
+      })
+      return `${cfg.media_type} sent via Meta (${whatsapp_message_id})`
     }
 
     case 'send_buttons':

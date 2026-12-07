@@ -969,7 +969,8 @@
         "condition": "शर्त (अगर/वरना)",
         "send_webhook": "वेबहुक भेजें",
         "close_conversation": "बातचीत बंद करें",
-        "update_deal_stage": "डील का स्टेज बदलें"
+        "update_deal_stage": "डील का स्टेज बदलें",
+        "send_media": "फ़ाइल भेजें"
       },
       "triggers": {
         "new_message_received": {
@@ -1135,7 +1136,22 @@
           "none": "ग्रुप का कोई टैग नहीं",
           "one": "ग्रुप का ठीक एक टैग",
           "more_than_one": "ग्रुप के एक से ज़्यादा टैग"
-        }
+        },
+        "mediaTypeLabel": "फ़ाइल का प्रकार",
+        "mediaTypes": {
+          "document": "दस्तावेज़ (PDF)",
+          "image": "इमेज",
+          "video": "वीडियो"
+        },
+        "fileLabel": "फ़ाइल",
+        "uploadFile": "फ़ाइल अपलोड करें",
+        "uploading": "अपलोड हो रहा है…",
+        "pasteFileUrl": "…या कोई सार्वजनिक https:// लिंक पेस्ट करें",
+        "removeFile": "फ़ाइल हटाएँ",
+        "captionLabel": "कैप्शन (वैकल्पिक)",
+        "filenameLabel": "ग्राहक को दिखने वाला फ़ाइल नाम",
+        "fileTooLarge": "यह फ़ाइल बहुत बड़ी है ({size} MB)।",
+        "uploadFailed": "अपलोड विफल रहा"
       },
       "entry": {
         "label": "सिर्फ़ उन कॉन्टैक्ट के लिए जो…",

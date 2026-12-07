@@ -969,7 +969,8 @@
         "condition": "조건 (If/Else)",
         "send_webhook": "웹훅 보내기",
         "close_conversation": "대화 닫기",
-        "update_deal_stage": "거래 단계 변경"
+        "update_deal_stage": "거래 단계 변경",
+        "send_media": "파일 보내기"
       },
       "triggers": {
         "new_message_received": {
@@ -1135,7 +1136,22 @@
           "none": "그룹의 태그 없음",
           "one": "그룹의 태그 정확히 1개",
           "more_than_one": "그룹의 태그 2개 이상"
-        }
+        },
+        "mediaTypeLabel": "파일 유형",
+        "mediaTypes": {
+          "document": "문서 (PDF)",
+          "image": "이미지",
+          "video": "동영상"
+        },
+        "fileLabel": "파일",
+        "uploadFile": "파일 업로드",
+        "uploading": "업로드 중…",
+        "pasteFileUrl": "…또는 공개 https:// 링크 붙여넣기",
+        "removeFile": "파일 제거",
+        "captionLabel": "캡션 (선택)",
+        "filenameLabel": "고객에게 보이는 파일 이름",
+        "fileTooLarge": "파일이 너무 큽니다 ({size} MB).",
+        "uploadFailed": "업로드 실패"
       },
       "entry": {
         "label": "다음 연락처에만…",
