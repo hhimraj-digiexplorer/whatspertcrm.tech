@@ -17,6 +17,7 @@ import {
 } from '@/lib/whatsapp/phone-utils'
 import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity'
 import { supabaseAdmin } from './admin-client'
+import { splitStorageLinks } from '@/lib/whatsapp/storage-links'
 
 // ------------------------------------------------------------
 // Flows-side Meta sender (interactive variants).
@@ -94,6 +95,29 @@ interface SendTextEngineArgs {
  * media sends) settle.
  */
 export async function engineSendText(
+  args: SendTextEngineArgs,
+): Promise<{ whatsapp_message_id: string }> {
+  // Never send a raw file-storage link: text first, then the file itself.
+  const { text, files } = splitStorageLinks(args.text)
+  if (files.length === 0) return sendTextOnly(args)
+  let first: string | null = null
+  if (text.trim()) first = (await sendTextOnly({ ...args, text })).whatsapp_message_id
+  for (const f of files) {
+    const r = await engineSendMedia({
+      accountId: args.accountId,
+      userId: args.userId,
+      conversationId: args.conversationId,
+      contactId: args.contactId,
+      kind: f.kind,
+      link: f.url,
+      filename: f.filename,
+    })
+    first ??= r.whatsapp_message_id
+  }
+  return { whatsapp_message_id: first as string }
+}
+
+async function sendTextOnly(
   args: SendTextEngineArgs,
 ): Promise<{ whatsapp_message_id: string }> {
   const db = supabaseAdmin()

@@ -17,6 +17,8 @@ import {
   templateContentText,
 } from '@/lib/whatsapp/template-body'
 import { supabaseAdmin } from './admin-client'
+import { splitStorageLinks } from '@/lib/whatsapp/storage-links'
+import { engineSendMedia } from '@/lib/flows/meta-send'
 import { assertAccountActive } from '@/lib/billing/server'
 
 // ------------------------------------------------------------
@@ -55,6 +57,27 @@ interface SendTemplateArgs {
 }
 
 export async function engineSendText(args: SendTextArgs): Promise<{ whatsapp_message_id: string }> {
+  // Never send a raw file-storage link: text first, then the file itself.
+  const { text, files } = splitStorageLinks(args.text)
+  if (files.length === 0) return sendTextOnly(args)
+  let first: string | null = null
+  if (text.trim()) first = (await sendTextOnly({ ...args, text })).whatsapp_message_id
+  for (const f of files) {
+    const r = await engineSendMedia({
+      accountId: args.accountId,
+      userId: args.userId,
+      conversationId: args.conversationId,
+      contactId: args.contactId,
+      kind: f.kind,
+      link: f.url,
+      filename: f.filename,
+    })
+    first ??= r.whatsapp_message_id
+  }
+  return { whatsapp_message_id: first as string }
+}
+
+async function sendTextOnly(args: SendTextArgs): Promise<{ whatsapp_message_id: string }> {
   return sendViaMeta({ ...args, kind: 'text' })
 }
 
