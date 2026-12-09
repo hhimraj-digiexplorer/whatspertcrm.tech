@@ -2593,7 +2593,9 @@
       "projectsAds": "Anuncios: ids o palabras, separados por comas",
       "projectsAdsHint": "Quien escribe desde un anuncio Click-to-WhatsApp recibe la etiqueta del proyecto automáticamente si el id coincide o una palabra aparece en el título, texto o enlace del anuncio.",
       "projectsMoved": "Los proyectos ahora se configuran en Ajustes → Proyectos y fuentes de leads, compartidos por Real Expert, otros CRM, formularios web y anuncios de WhatsApp. Tus proyectos guardados se movieron allí.",
-      "projectsOpen": "Abrir proyectos"
+      "projectsOpen": "Abrir proyectos",
+      "answerAllLeads": "Responder a cada lead, aunque Real Expert marque su fuente como \"never message\"",
+      "answerAllLeadsHint": "Cada lead recibe la bienvenida, el seguimiento, las respuestas y la IA de su propio proyecto. Nunca se escribe a números dados de baja."
     },
     "statusLocked": "Bloqueado",
     "statusAddon": "Complemento",

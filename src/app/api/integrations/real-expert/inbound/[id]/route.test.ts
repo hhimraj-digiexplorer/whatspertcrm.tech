@@ -268,6 +268,15 @@ describe('POST /api/integrations/real-expert/inbound/[id]', () => {
     expect(h.tagAdd).not.toHaveBeenCalled()
   })
 
+  it('answers the lead anyway when the workspace chose to answer every lead', async () => {
+    h.integration!.options = { answer_all_leads: true }
+    const res = await call({ lead_id: 15, name: 'Asha', phone: '9876543210', source: 'meta', welcome: 'none' })
+    expect(res.status).toBe(200)
+    const body = await res.json()
+    expect(body.welcome).not.toEqual({ skipped: 'source_no_message' })
+    expect(body.automations_started).toBe(true)
+  })
+
   it('send_welcome: false is read the same way as welcome: "none"', async () => {
     const res = await call({ lead_id: 14, name: 'Asha', phone: '9876543210', source: 'website', send_welcome: false })
     expect((await res.json()).welcome).toEqual({ skipped: 'source_no_message' })

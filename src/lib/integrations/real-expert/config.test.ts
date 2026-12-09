@@ -52,7 +52,15 @@ describe('parseOptions', () => {
       greeting_by: 'whatspert',
       projects: {},
       fallback_welcome: true,
+      answer_all_leads: false,
     })
+  })
+
+  it('reads answer_all_leads and rejects non-booleans', () => {
+    expect(parseOptions({ answer_all_leads: true }).options.answer_all_leads).toBe(true)
+    const bad = parseOptions({ answer_all_leads: 'yes' })
+    expect(bad.options.answer_all_leads).toBe(false)
+    expect(bad.invalid).toContain('answer_all_leads')
   })
   it('normalises source → tag mappings and rejects bad tag names', () => {
     const ok = parseOptions({ source_tags: { meta: 'meta-form', 'Google Ads': ' google ads ', WEBSITE: '' } })

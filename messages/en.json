@@ -2593,7 +2593,9 @@
       "projectsAds": "Ads: ad ids or words, comma-separated",
       "projectsAdsHint": "A buyer who writes from a Click-to-WhatsApp ad gets the project's tag automatically when the ad id matches, or a word appears in the ad's headline, text or link.",
       "projectsMoved": "Projects are now set up in Settings → Projects & lead sources, shared by Real Expert, other CRMs, website forms and WhatsApp ads. Your saved projects were moved there.",
-      "projectsOpen": "Open Projects"
+      "projectsOpen": "Open Projects",
+      "answerAllLeads": "Answer every lead, even when Real Expert marks its source \"never message\"",
+      "answerAllLeadsHint": "Every lead still gets its own project's welcome, follow-up, keyword replies and AI. Opted-out numbers are never messaged."
     },
     "statusLocked": "Locked",
     "statusAddon": "Add-on",

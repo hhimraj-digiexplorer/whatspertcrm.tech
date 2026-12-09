@@ -356,6 +356,18 @@ export function RealExpertPanel({
                     </span>
                   </label>
                 )}
+                <label className="flex items-start gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 accent-primary"
+                    checked={!!draft.options.answer_all_leads}
+                    onChange={(e) => setOpt("answer_all_leads", e.target.checked)}
+                  />
+                  <span>
+                    {t("answerAllLeads")}
+                    <span className="block text-xs text-muted-foreground">{t("answerAllLeadsHint")}</span>
+                  </span>
+                </label>
                 {integration ? (
                   <div className="space-y-3 rounded-xl bg-muted/60 p-4">
                     <p className="text-sm text-muted-foreground">{t("inboundSetup")}</p>

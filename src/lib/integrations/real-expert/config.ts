@@ -51,6 +51,12 @@ export interface RealExpertOptions {
    * multi-project accounts so a buyer never gets another project's welcome.
    */
   fallback_welcome: boolean
+  /**
+   * Answer every lead: ignore Real Expert's per-source "never message"
+   * (welcome: "none" / send_welcome: false) so the lead still gets its
+   * project's welcome and automations. Off by default.
+   */
+  answer_all_leads: boolean
 }
 
 export type GreetingBy = 'whatspert' | 'real_expert'
@@ -88,6 +94,7 @@ export const DEFAULT_OPTIONS: RealExpertOptions = {
   greeting_by: 'whatspert',
   projects: {},
   fallback_welcome: true,
+  answer_all_leads: false,
 }
 
 export const MAX_SOURCE_TAGS = 30
@@ -181,6 +188,10 @@ export function parseOptions(raw: unknown): { options: RealExpertOptions; invali
   if (src.fallback_welcome !== undefined) {
     if (typeof src.fallback_welcome === 'boolean') options.fallback_welcome = src.fallback_welcome
     else invalid.push('fallback_welcome')
+  }
+  if (src.answer_all_leads !== undefined) {
+    if (typeof src.answer_all_leads === 'boolean') options.answer_all_leads = src.answer_all_leads
+    else invalid.push('answer_all_leads')
   }
   if (src.projects !== undefined && src.projects !== null) {
     const parsed = parseProjects(src.projects)

@@ -2593,7 +2593,9 @@
       "projectsAds": "광고: 광고 ID 또는 단어, 쉼표로 구분",
       "projectsAdsHint": "Click-to-WhatsApp 광고에서 메시지를 보낸 구매자는 광고 ID가 일치하거나 광고 제목·본문·링크에 단어가 있으면 프로젝트 태그를 자동으로 받습니다.",
       "projectsMoved": "이제 프로젝트는 설정 → 프로젝트 및 리드 소스에서 관리하며 Real Expert, 다른 CRM, 웹사이트 양식, WhatsApp 광고가 함께 사용합니다. 저장된 프로젝트는 그곳으로 옮겨졌습니다.",
-      "projectsOpen": "프로젝트 열기"
+      "projectsOpen": "프로젝트 열기",
+      "answerAllLeads": "Real Expert가 소스를 \"never message\"로 지정해도 모든 리드에 응답",
+      "answerAllLeadsHint": "각 리드는 자신의 프로젝트 환영 메시지, 후속 메시지, 키워드 답장, AI를 받습니다. 수신 거부 번호에는 보내지 않습니다."
     },
     "statusLocked": "잠김",
     "statusAddon": "추가 기능",

@@ -263,8 +263,10 @@ export async function POST(request: Request, { params }: Params) {
       .eq('account_id', accountId)
       .maybeSingle()
     // Real Expert's "never message leads from this source": no greeting,
-    // and no automation started by this push (they could message too).
-    const noMessage = lead.welcome === 'none' || lead.send_welcome === false || lead.send_welcome === 'false'
+    // and no automation started by this push (they could message too) —
+    // unless the workspace chose to answer every lead.
+    const crmSaysNoMessage = lead.welcome === 'none' || lead.send_welcome === false || lead.send_welcome === 'false'
+    const noMessage = crmSaysNoMessage && !options.answer_all_leads
     const welcome = chooseWelcome({
       optedOut: !!(optRow as { opted_out_at?: string | null } | null)?.opted_out_at,
       noMessage,
