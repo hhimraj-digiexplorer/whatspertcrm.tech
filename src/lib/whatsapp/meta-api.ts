@@ -10,6 +10,7 @@
  */
 
 import { isBusinessScopedUserId } from './wa-identity'
+import { resolveMediaId } from './media-id-hook'
 
 const META_API_VERSION = 'v21.0'
 const META_API_BASE = `https://graph.facebook.com/${META_API_VERSION}`
@@ -591,26 +592,33 @@ export async function sendMediaMessage(
   // Audio accepts neither caption nor filename per Meta's spec — adding
   // either yields a 400. image/video/document accept a caption; only
   // document accepts a filename.
-  const media: Record<string, unknown> = { link }
-  if (caption && kind !== 'audio') media.caption = caption
-  if (kind === 'document' && filename) media.filename = filename
-
-  const body: Record<string, unknown> = {
-    messaging_product: 'whatsapp',
-    ...recipientFields(to),
-    type: kind,
-    [kind]: media,
+  // Send by uploaded media id when we have one (see media-id-hook.ts);
+  // Meta then doesn't download the file from us for every message.
+  const mediaId = await resolveMediaId({ phoneNumberId, accessToken, url: link, kind })
+  const bodyFor = (useId: boolean): Record<string, unknown> => {
+    const media: Record<string, unknown> = useId && mediaId ? { id: mediaId } : { link }
+    if (caption && kind !== 'audio') media.caption = caption
+    if (kind === 'document' && filename) media.filename = filename
+    const b: Record<string, unknown> = {
+      messaging_product: 'whatsapp',
+      ...recipientFields(to),
+      type: kind,
+      [kind]: media,
+    }
+    if (contextMessageId) b.context = { message_id: contextMessageId }
+    return b
   }
-  if (contextMessageId) body.context = { message_id: contextMessageId }
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(body),
-  })
+  const post = (b: Record<string, unknown>) =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(b),
+    })
+  let response = await post(bodyFor(true))
+  if (!response.ok && mediaId) response = await post(bodyFor(false))
   if (!response.ok) {
     await throwMetaError(response, `Meta API error: ${response.status}`)
   }
@@ -682,33 +690,41 @@ export async function sendTemplateMessage(
   } = args
   const url = `${META_API_BASE}/${phoneNumberId}/messages`
 
-  const templatePayload: Record<string, unknown> = {
-    name: templateName,
-    language: { code: language },
+  // Media header: send the file by its uploaded Meta media id when we
+  // have one, so Meta doesn't download it from us for every message
+  // (131053 "Media upload error" on busy sends). Falls back to the link.
+  let cachedHeaderId: string | null = null
+  const headerKind = template?.header_type
+  if (template && !messageParams?.headerMediaId && (headerKind === 'image' || headerKind === 'video' || headerKind === 'document')) {
+    const link = messageParams?.headerMediaUrl ?? template.header_media_url
+    if (link) cachedHeaderId = await resolveMediaId({ phoneNumberId, accessToken, url: link, kind: headerKind })
   }
 
-  if (template) {
-    const components = buildSendComponents(template, {
-      // Legacy callers pass body values in `params`; fold them into
-      // `messageParams.body` so the new path covers them too.
-      body: messageParams?.body ?? params,
-      headerText: messageParams?.headerText,
-      headerMediaUrl: messageParams?.headerMediaUrl,
-      headerMediaId: messageParams?.headerMediaId,
-      buttonParams: messageParams?.buttonParams,
-    })
-    if (components.length > 0) {
-      templatePayload.components = components
+  const buildPayload = (useCachedId: boolean): Record<string, unknown> => {
+    const payload: Record<string, unknown> = {
+      name: templateName,
+      language: { code: language },
     }
-  } else if (params && params.length > 0) {
-    // Legacy body-only path — no template row available.
-    templatePayload.components = [
-      {
-        type: 'body',
-        parameters: params.map((p) => ({ type: 'text', text: String(p) })),
-      },
-    ]
+    if (template) {
+      const components = buildSendComponents(template, {
+        // Legacy callers pass body values in `params`; fold them into
+        // `messageParams.body` so the new path covers them too.
+        body: messageParams?.body ?? params,
+        headerText: messageParams?.headerText,
+        headerMediaUrl: messageParams?.headerMediaUrl,
+        headerMediaId: messageParams?.headerMediaId ?? (useCachedId ? cachedHeaderId ?? undefined : undefined),
+        buttonParams: messageParams?.buttonParams,
+      })
+      if (components.length > 0) payload.components = components
+    } else if (params && params.length > 0) {
+      payload.components = [
+        { type: 'body', parameters: params.map((p) => ({ type: 'text', text: String(p) })) },
+      ]
+    }
+    return payload
   }
+  // Legacy callers without a template row get a body-only payload.
+  const templatePayload: Record<string, unknown> = buildPayload(true)
 
   const body: Record<string, unknown> = {
     messaging_product: 'whatsapp',
@@ -720,14 +736,20 @@ export async function sendTemplateMessage(
     body.context = { message_id: contextMessageId }
   }
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(body),
-  })
+  const post = (b: Record<string, unknown>) =>
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(b),
+    })
+  let response = await post(body)
+  if (!response.ok && cachedHeaderId) {
+    // A cached media id Meta no longer accepts: retry once with the link.
+    response = await post({ ...body, template: buildPayload(false) })
+  }
   if (!response.ok) {
     await throwMetaError(response, `Meta API error: ${response.status}`)
   }
